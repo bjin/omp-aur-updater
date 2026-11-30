@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   check:
-    name: Build baseline pi_natives with _rust_min
+    name: Build pi_natives with _rust_min
     runs-on: ubuntu-latest
     container: archlinux:base-devel
     timeout-minutes: 180
@@ -74,7 +74,6 @@ jobs:
             {
               pacman -Q
               declare -f prepare _build_native
-              declare -p _cargo_features _variants
               sha256sum ./*.patch "$GITHUB_WORKSPACE/scripts/build_rust_min.sh"
             } | sha256sum | cut -d ' ' -f 1
           )
@@ -93,7 +92,7 @@ jobs:
           makepkg --nobuild --noprepare --noconfirm
           EOSU
 
-      - name: Cache Cargo dependencies and baseline artifacts
+      - name: Cache Cargo dependencies and build artifacts
         uses: Swatinem/rust-cache@v2
         with:
           prefix-key: oh-my-pi-rust-min-v1-${{ steps.package.outputs.rust }}
@@ -104,7 +103,7 @@ jobs:
           cache-workspace-crates: "false"
           cache-on-failure: "false"
 
-      - name: Build baseline addon with the pinned compiler
+      - name: Build native addon with the pinned compiler
         run: |
           set -euo pipefail
           # Restored archives may be owned by the action's root user.
@@ -116,7 +115,7 @@ jobs:
           {
             echo '### Minimum Rust verification passed'
             echo
-            printf 'Built baseline pi_natives with Rust %s from the current AUR PKGBUILD.\n' "$RUSTUP_TOOLCHAIN"
+            printf 'Built pi_natives with Rust %s from the current AUR PKGBUILD.\n' "$RUSTUP_TOOLCHAIN"
             echo
             echo 'Cache candidates before dependency-only cleanup:'
             echo '```'

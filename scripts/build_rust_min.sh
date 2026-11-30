@@ -13,7 +13,6 @@ mkdir -p "$2" "${CARGO_HOME:?Set a dedicated CARGO_HOME for this check}"
 cache_target=$(realpath "$2")
 cd "$aur_dir"
 declare pkgname pkgver pkgrel _rust_min
-declare -a _variants
 # shellcheck source=/dev/null
 source ./PKGBUILD
 
@@ -43,23 +42,12 @@ export srcdir="$aur_dir/src"
 # system-opus lockfile changes during its post-build cache cleanup.
 cp "$srcdir/system-opus.toml" "$CARGO_HOME/config.toml"
 
-baseline_cpu=
-for variant in "${_variants[@]}"; do
-    if [[ "$variant" == baseline:* ]]; then
-        baseline_cpu=${variant#baseline:}
-    fi
-done
-if [[ -z "$baseline_cpu" ]]; then
-    echo "PKGBUILD does not declare a baseline native variant." >&2
-    exit 1
-fi
-
 cd "$srcdir/$pkgname-$pkgver"
-mkdir -p target
-ln -sfnT "$cache_target" target/baseline
-_build_native baseline "$baseline_cpu"
+# _build_native builds into ./target; keep its artifacts in the cached directory.
+ln -sfnT "$cache_target" target
+_build_native
 
-addon=packages/natives/native/pi_natives.linux-x64-baseline.node
+addon=packages/natives/native/pi_natives.linux-x64.node
 # Loading the built addon also proves that linking and the release stamp work.
 bun -e '
     const addon = require(process.argv[1]);
@@ -68,6 +56,6 @@ bun -e '
     if (actual !== expected) {
         throw new Error("Native release stamp: expected " + expected + ", found " + actual);
     }
-    console.log("baseline pi_natives: loaded, release " + actual);
+    console.log("pi_natives: loaded, release " + actual);
 ' "./$addon" "$pkgver"
 printf 'Minimum Rust verification passed: %s\n' "$addon"
